@@ -1,0 +1,10 @@
+<launch>
+  <arg name="world_file" default="sistema_solar.sdf" description="Caminho para o arquivo SDF do mundo"/>
+
+  <executable cmd="gz sim -s -r $(var world_file)" output="screen" />
+
+  <executable cmd="gz sim -g" output="screen" />
+
+  <node pkg="ros_gz_bridge" exec="parameter_bridge" name="sistema_solar_bridge" output="screen"
+        args="/world/sistema_solar_mundo/pose/info@geometry_msgs/msg/PoseArray[gz.msgs.Pose_V" />
+</launch>

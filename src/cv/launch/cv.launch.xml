@@ -1,0 +1,5 @@
+<launch>
+
+    <node pkg="cv" exec="cam1" name="detect" namespace="front_cam"/>
+
+</launch>

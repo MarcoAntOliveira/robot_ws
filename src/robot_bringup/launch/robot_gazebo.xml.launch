@@ -1,0 +1,13 @@
+<launch>
+    <let name="gazebo_config_path"
+         value="$(find-pkg-share robot_bringup)/config/gazebo_bridge.yaml" />
+
+    <node pkg="ros_gz_bridge" exec="parameter_bridge">
+        <param name="config_file" value="$(var gazebo_config_path)" />
+    </node>
+
+    <include file="$(find-pkg-share foxglove_bridge)/launch/foxglove_bridge_launch.xml" />
+
+    <node pkg="robot_commands" exec="hello_world" name="hello_world" namespace="py"/>
+
+</launch>

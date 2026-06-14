@@ -1,0 +1,119 @@
+<?xml version="1.0" ?>
+<sdf version="1.8">
+  <world name="sistema_solar_mundo">
+
+    <!-- Configurações de Física: Sem gravidade para baixo! -->
+    <physics name="1ms" type="ignored">
+      <max_step_size>0.001</max_step_size>
+      <real_time_factor>1.0</real_time_factor>
+    </physics>
+
+    <plugin filename="gz-sim-physics-system" name="gz::sim::systems::Physics" />
+    <plugin filename="gz-sim-scene-broadcaster-system" name="gz::sim::systems::SceneBroadcaster" />
+    <plugin filename="gz-sim-user-commands-system" name="gz::sim::systems::UserCommands" />
+
+    <gravity>0 0 0</gravity>
+
+    <!-- O SOL (Centro do Sistema) -->
+    <!-- Na escala real as massas são absurdas, aqui estão simplificadas para estabilidade numérica -->
+    <model name="Sol">
+      <static>true</static> <!-- O Sol fica fixo no centro -->
+      <pose>0 0 0 0 0 0</pose>
+      <link name="link">
+        <inertial>
+          <mass>1000000.0</mass> <!-- Massa massiva para atrair os outros -->
+        </inertial>
+        <visual name="visual">
+          <geometry>
+            <sphere>
+              <radius>2.0</radius> <!-- Tamanho visual do Sol -->
+            </sphere>
+          </geometry>
+          <material>
+            <ambient>1 0.8 0 1</ambient>
+            <diffuse>1 1 0 1</diffuse>
+            <emissive>1 0.5 0 1</emissive> <!-- Faz o sol brilhar -->
+          </material>
+        </visual>
+      </link>
+
+      <!-- Luz emitida pelo Sol para iluminar os planetas -->
+      <light name="sol_luz" type="point">
+        <pose>0 0 0 0 0 0</pose>
+        <diffuse>1 1 1 1</diffuse>
+        <specular>1 1 1 1</specular>
+        <attenuation>
+          <range>100</range>
+          <constant>1.0</constant>
+          <linear>0.01</linear>
+          <quadratic>0.001</quadratic>
+        </attenuation>
+        <cast_shadows>true</cast_shadows>
+      </light>
+    </model>
+
+    <!-- 1. MERCÚRIO -->
+    <model name="Mercurio">
+      <pose>5 0 0 0 0 0</pose> <!-- Mais perto do Sol -->
+      <link name="link">
+        <inertial>
+          <mass>0.1</mass>
+        </inertial>
+        <visual name="visual">
+          <geometry>
+            <sphere>
+              <radius>0.2</radius>
+            </sphere>
+          </geometry>
+          <material>
+            <ambient>0.5 0.5 0.5 1</ambient>
+            <diffuse>0.6 0.6 0.6 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- 2. VÊNUS -->
+    <model name="Venus">
+      <pose>10 0 0 0 0 0</pose>
+      <link name="link">
+        <inertial>
+          <mass>0.8</mass>
+        </inertial>
+        <visual name="visual">
+          <geometry>
+            <sphere>
+              <radius>0.4</radius>
+            </sphere>
+          </geometry>
+          <material>
+            <ambient>0.8 0.7 0.2 1</ambient>
+            <diffuse>0.9 0.8 0.4 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- 3. TERRA -->
+    <model name="Terra">
+      <pose>16 0 0 0 0 0</pose> <!-- Mais afastada -->
+      <link name="link">
+        <inertial>
+          <mass>1.0</mass>
+        </inertial>
+        <visual name="visual">
+          <geometry>
+            <sphere>
+              <radius>0.5</radius>
+            </sphere>
+          </geometry>
+          <material>
+            <ambient>0 0.2 0.8 1</ambient>
+            <diffuse>0.1 0.4 0.9 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+  </world>
+</sdf>

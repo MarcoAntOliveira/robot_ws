@@ -1,0 +1,272 @@
+<?xml version="1.0"?>
+<robot name="robot" xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+<xacro:property name="PI" value="3.1415926535897931"/>
+<material name="green">
+  <color rgba="0 1 0 1"/>
+</material>
+
+<material name="red">
+  <color rgba="1 0 0 1"/>
+</material>
+<xacro:property name="chassis_mass" value="50"/>
+<xacro:property name="chassis_width" value="0.5"/>
+<xacro:property name="chassis_height" value="0.75"/>
+<xacro:property name="chassis_depth" value="0.2"/>
+
+<xacro:property name="wheel_mass" value="5"/>
+<xacro:property name="wheel_radius" value="0.2"/>
+<xacro:property name="wheel_length" value="0.05"/>
+<xacro:property name="wheel_position" value="0.1"/>
+
+<xacro:property name="casterRadius" value="0.1"/>
+<xacro:property name="casterMass" value="5"/>
+
+<xacro:property name="camera_size" value="0.05"/>
+<xacro:property name="camera_mass" value="0.1"/>
+
+<xacro:macro name="box_inertia" params="m x y z">
+    <inertia ixx="${m*(y*y+z*z)/12}" ixy="0" ixz="0"
+             iyy="${m*(x*x+z*z)/12}" iyz="0" 
+             izz="${m*(x*x+y*y)/12}"/> 
+</xacro:macro>
+
+<xacro:macro name="cylinder_inertia" params="m r h">
+    <inertia ixx="${m*(3*r*r+h*h)/12}" ixy="0" ixz="0"
+             iyy="${m*(3*r*r+h*h)/12}" iyz="0" 
+             izz="${m*r*r/2}"/>
+</xacro:macro>
+
+<xacro:macro name="sphere_inertia" params="m r">
+    <inertia ixx="${2*m*r*r/5}" ixy="0" ixz="0"
+             iyy="${2*m*r*r/5}" iyz="0" 
+             izz="${2*m*r*r/5}"/>
+</xacro:macro>
+
+<link name="base_footprint"></link>
+
+<link name="base_link"></link>
+
+<joint name="base_footprint_joint" type="fixed">
+  <parent link="base_footprint"/>
+  <child link="base_link"/>
+  <origin xyz="0 0 ${wheel_radius}" rpy="0 0 0"/> 
+</joint>
+
+<joint name="base_to_chassis" type="fixed">
+  <parent link="base_link"/>
+  <child link="chassis"/>
+  <origin xyz="0 0 0" rpy="0 0 0"/>
+</joint>
+
+<link name="chassis">
+  <collision> 
+    <origin xyz="0 0 0" rpy="0 0 0"/> 
+    <geometry> 
+        <box size="${chassis_height} ${chassis_width} ${chassis_depth}"/> 
+    </geometry> 
+  </collision>
+
+  <visual> 
+    <origin xyz="0 0 0" rpy="0 0 0"/> 
+    <geometry> 
+        <box size="${chassis_height} ${chassis_width} ${chassis_depth}"/> 
+    </geometry> 
+  </visual>
+
+  <inertial> 
+    <origin xyz="0 0 0" rpy="0 0 0"/> 
+    <mass value="${chassis_mass}"/> 
+    <xacro:box_inertia m="${chassis_mass}" x="${chassis_height}" y="${chassis_width}" z="${chassis_depth}"/>
+  </inertial>
+</link>
+
+<xacro:macro name="wheel" params="lr reflect">
+  <link name="${lr}_wheel">
+      <collision>
+        <origin xyz="0 0 0" rpy="0 ${PI/2} ${PI/2}" />
+        <geometry>
+            <cylinder length="${wheel_length}" radius="${wheel_radius}"/>
+        </geometry>
+      </collision>
+
+      <visual>
+        <origin xyz="0 0 0" rpy="0 ${PI/2} ${PI/2}" />
+        <geometry>
+            <cylinder length="${wheel_length}" radius="${wheel_radius}"/>
+        </geometry>
+      </visual>
+
+      <inertial>
+        <origin xyz="0 0 0" rpy="0 ${PI/2} ${PI/2}" />
+        <mass value="${wheel_mass}"/>
+        <xacro:cylinder_inertia m="${wheel_mass}" r="${wheel_radius}" h="${wheel_length}"/>
+      </inertial>
+  </link>
+
+  <joint name="${lr}_wheel_hinge" type="continuous">
+    <parent link="chassis"/>
+    <child link="${lr}_wheel"/>
+    <origin xyz="${-chassis_height/4} ${reflect * (chassis_width/2 + wheel_length/2)} 0" rpy="0 0 0"/>
+    <axis xyz="0 1 0"/>
+  </joint>
+</xacro:macro>
+
+<xacro:wheel lr="left" reflect="1" />
+<xacro:wheel lr="right" reflect="-1" />
+
+<link name="caster_wheel">
+  <collision>
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+    <geometry>
+        <sphere radius="${casterRadius}"/>
+    </geometry>
+  </collision>
+
+  <visual>
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+    <geometry>
+        <sphere radius="${casterRadius}"/>
+    </geometry>
+  </visual>
+
+  <inertial>
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+    <mass value="${casterMass}"/>
+    <xacro:sphere_inertia m="${casterMass}" r="${casterRadius}"/>
+  </inertial>
+</link>
+
+<joint name="caster_joint" type="fixed">
+  <parent link="chassis"/>
+  <child link="caster_wheel"/>
+  <origin xyz="${chassis_height/3} 0 ${casterRadius - wheel_radius}" rpy="0 0 0"/>
+</joint>
+
+<gazebo>
+  <plugin
+    filename="gz-sim-diff-drive-system"
+    name="gz::sim::systems::DiffDrive">
+    <left_joint>left_wheel_hinge</left_joint>
+    <right_joint>right_wheel_hinge</right_joint>
+    <wheel_separation>${chassis_width+wheel_length}</wheel_separation>
+    <wheel_radius>${wheel_radius}</wheel_radius>
+    <odom_publish_frequency>50</odom_publish_frequency>
+    <topic>/cmd_vel</topic>
+    <odom_topic>/model/meu_robot/odometry</odom_topic>
+    <frame_id>odom</frame_id>
+    <child_frame_id>base_footprint</child_frame_id>
+  </plugin>
+</gazebo>
+
+<link name="camera_front">
+  <visual>
+    <geometry><box size="${camera_size} ${camera_size} ${camera_size}"/></geometry>
+    <material name="green"/>
+  </visual>
+</link>
+
+<joint name="camera_front_joint" type="fixed">
+  <parent link="chassis"/>
+  <child link="camera_front"/>
+  <origin xyz="${chassis_height/2} 0 ${chassis_depth/2 + camera_size/2}" rpy="0 0 0"/>
+</joint>
+
+<gazebo reference="camera_front">
+  <sensor type="camera" name="sensor_camera_front">
+    <update_rate>30.0</update_rate>
+    <frame_id>camera_front</frame_id>
+    <visualize>true</visualize>
+    <topic>/camera_front</topic> 
+    <camera name="head_front">
+      <horizontal_fov>1.3962634</horizontal_fov>
+      <image><width>640</width><height>480</height><format>R8G8B8</format></image>
+      <clip><near>0.02</near><far>300</far></clip>
+    </camera>
+  </sensor>
+</gazebo>
+
+<link name="camera_back">
+  <visual>
+    <geometry><box size="${camera_size} ${camera_size} ${camera_size}"/></geometry>
+    <material name="red"/> 
+  </visual>
+</link>
+
+<joint name="camera_back_joint" type="fixed">
+  <parent link="chassis"/>
+  <child link="camera_back"/>
+  <origin xyz="${-chassis_height/2} 0 ${chassis_depth/2 + camera_size/2}" rpy="0 0 ${PI}"/>
+</joint>
+
+<gazebo reference="camera_back">
+  <sensor type="camera" name="sensor_camera_back">
+    <update_rate>30.0</update_rate>
+    <frame_id>camera_back</frame_id>
+    <visualize>true</visualize>
+    <topic>/camera_back</topic> 
+    <camera name="head_back">
+      <horizontal_fov>1.3962634</horizontal_fov>
+      <image><width>640</width><height>480</height><format>R8G8B8</format></image>
+      <clip><near>0.02</near><far>300</far></clip>
+    </camera>
+  </sensor>
+</gazebo>
+
+<gazebo>
+  <plugin filename="gz-sim-sensors-system" name="gz::sim::systems::Sensors">
+    <render_engine>ogre2</render_engine>
+  </plugin>
+</gazebo>
+
+<link name="lidar_link">
+  <visual>
+    <geometry>
+      <cylinder radius="0.04" length="0.03"/>
+    </geometry>
+    <material name="green"/>
+  </visual>
+
+  <collision>
+    <geometry>
+      <cylinder radius="0.04" length="0.03"/>
+    </geometry>
+  </collision>
+
+  <inertial>
+    <mass value="0.1"/>
+    <inertia ixx="0.0001" iyy="0.0001" izz="0.0001"
+             ixy="0" ixz="0" iyz="0"/>
+  </inertial>
+</link>
+
+<joint name="lidar_joint" type="fixed">
+  <parent link="chassis"/>
+  <child link="lidar_link"/>
+  <origin xyz="0 0 ${chassis_depth/2 + 0.05}" rpy="0 0 0"/>
+</joint>
+
+<gazebo reference="lidar_link">
+  <sensor name="lidar_sensor" type="gpu_lidar">
+    <update_rate>10</update_rate>
+    <topic>/scan</topic>
+    <frame_id>lidar_link</frame_id>
+    <visualize>true</visualize>
+    <lidar>
+      <scan>
+        <horizontal>
+          <samples>720</samples>
+          <resolution>1</resolution>
+          <min_angle>-3.14159</min_angle>
+          <max_angle>3.14159</max_angle>
+        </horizontal>
+      </scan>
+      <range>
+        <min>0.12</min>
+        <max>20.0</max>
+        <resolution>0.01</resolution>
+      </range>
+    </lidar>
+  </sensor>
+</gazebo>
+</robot>
